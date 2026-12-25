@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PowerAim Features</title>
+<meta name="description" content="What PowerAim can do: aim tracking, triggers, anti-recoil, reading the HUD with OCR, gamepad aim and mapping, AutoPlay with a local LLM, overlays, a replay buffer and more." />
+<meta name="theme-color" content="#07050d" />
+<link rel="icon" type="image/png" href="images/PowerAim-icon-256.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#07050d; --bg-2:#0b0816; --panel:rgba(255,255,255,.026); --panel-2:rgba(255,255,255,.05);
+    --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+    --purple:#8e5ae0; --purple-bright:#a87bf0; --cyan:#60cdff;
+    --ink:#ece9f7; --muted:#9c95b8; --muted-2:#6f6889;
+    --display:'Space Grotesk',system-ui,sans-serif;
+    --mono:ui-monospace,'SF Mono','JetBrains Mono','Cascadia Code',Consolas,monospace;
+    --maxw:1180px; --grad:linear-gradient(110deg,var(--purple) 0%,var(--cyan) 100%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.6;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:radial-gradient(55% 45% at 12% 0%,rgba(142,90,224,.18),transparent 60%),
+               radial-gradient(50% 40% at 95% 4%,rgba(96,205,255,.11),transparent 55%),var(--bg)}
+  body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.42;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:46px 46px;-webkit-mask-image:radial-gradient(circle at 50% 14%,#000,transparent 75%);mask-image:radial-gradient(circle at 50% 14%,#000,transparent 75%)}
+  .grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 26px}
+  .mono{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+  .accent-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  header.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    background:rgba(7,5,13,.85);border-bottom:1px solid var(--line)}
+  .nav-in{display:flex;align-items:center;gap:28px;height:66px}
+  .brand{display:flex;align-items:center;gap:11px;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.01em}
+  .brand img{width:28px;height:28px;border-radius:7px}
+  .nav-links{display:flex;gap:26px;margin-left:auto}
+  .nav-links a{color:var(--muted);font-size:14.5px;font-weight:500;transition:color .2s}
+  .nav-links a:hover{color:var(--ink)}
+  .btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--display);font-weight:600;font-size:15px;
+    padding:11px 20px;border-radius:11px;cursor:pointer;border:1px solid transparent;
+    transition:transform .15s,box-shadow .25s,background .2s,border-color .2s;white-space:nowrap}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--grad);color:#0a0614;box-shadow:0 6px 30px -8px rgba(142,90,224,.6)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 38px -8px rgba(96,205,255,.6)}
+  .btn-ghost{background:var(--panel);border-color:var(--line-strong);color:var(--ink)}
+  .btn-ghost:hover{background:var(--panel-2);border-color:var(--purple)}
+  .btn svg{width:17px;height:17px}
+  @media(max-width:780px){.nav-links{display:none}}
+
+  /* page head */
+  .phead{padding:72px 0 30px}
+  .crumb{color:var(--muted-2);font-size:13.5px;margin-bottom:22px}
+  .crumb a{color:var(--muted)}.crumb a:hover{color:var(--cyan)}
+  h1.ptitle{font-family:var(--display);font-weight:700;font-size:clamp(36px,5.4vw,60px);line-height:1.04;letter-spacing:-.025em}
+  .psub{color:var(--muted);font-size:19px;max-width:42em;margin-top:20px}
+
+  /* feature rows */
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:54px;align-items:center;padding:60px 0;border-top:1px solid var(--line)}
+  .frow.rev .fr-media{order:-1}
+  .fr-kicker{color:var(--purple-bright);margin-bottom:14px}
+  .fr-body h2{font-family:var(--display);font-weight:700;font-size:clamp(25px,3vw,34px);letter-spacing:-.02em;line-height:1.1}
+  .fr-body p{color:var(--muted);font-size:16px;margin-top:14px}
+  .fr-list{list-style:none;margin:18px 0 6px}
+  .fr-list li{position:relative;padding-left:24px;color:var(--muted);font-size:15px;margin:9px 0}
+  .fr-list li::before{content:"";position:absolute;left:0;top:9px;width:8px;height:8px;border-radius:2px;background:var(--grad)}
+  .fr-list li b{color:var(--ink);font-weight:600}
+  .fr-link{display:inline-flex;align-items:center;gap:8px;margin-top:22px;color:var(--cyan);font-family:var(--display);font-weight:600;font-size:15px}
+  .fr-link svg{width:16px;height:16px;transition:transform .2s}
+  .fr-link:hover svg{transform:translateX(4px)}
+  /* media frame with HUD corner brackets */
+  .fr-media{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line-strong);
+    background:#0a0717;box-shadow:0 30px 70px -28px rgba(0,0,0,.75)}
+  .fr-media img{display:block;width:100%;height:auto}
+  .fr-media::before,.fr-media::after{content:"";position:absolute;width:20px;height:20px;border:2px solid var(--cyan);opacity:.55;z-index:2}
+  .fr-media::before{left:10px;top:10px;border-right:0;border-bottom:0}
+  .fr-media::after{right:10px;bottom:10px;border-left:0;border-top:0}
+  @media(max-width:860px){.frow{grid-template-columns:1fr;gap:30px;padding:46px 0}.frow.rev .fr-media{order:0}}
+
+  /* "also includes" grid */
+  .more{padding:64px 0 20px;border-top:1px solid var(--line)}
+  .more h2{font-family:var(--display);font-weight:700;font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;margin-bottom:8px}
+  .more .sub{color:var(--muted);margin-bottom:34px}
+  .mgroup{color:var(--purple-bright);margin:38px 0 16px}
+  .mgroup:first-of-type{margin-top:0}
+  .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .mcard{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:22px 22px 20px;transition:transform .2s,border-color .2s,background .2s}
+  .mcard:hover{transform:translateY(-3px);border-color:var(--line-strong);background:var(--panel-2)}
+  .mcard h3{font-family:var(--display);font-weight:600;font-size:17px;margin-bottom:7px}
+  .mcard p{color:var(--muted);font-size:14px}
+  .mcard a{color:var(--cyan);font-size:13px;font-family:var(--mono);letter-spacing:.05em;display:inline-block;margin-top:12px}
+  @media(max-width:860px){.mgrid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:540px){.mgrid{grid-template-columns:1fr}}
+
+  /* cta banner */
+  .cta{margin:74px 0 10px;padding:48px;border-radius:20px;border:1px solid var(--line-strong);
+    background:linear-gradient(135deg,rgba(142,90,224,.16),rgba(96,205,255,.08));text-align:center}
+  .cta h2{font-family:var(--display);font-weight:700;font-size:clamp(26px,3.4vw,38px);letter-spacing:-.02em}
+  .cta p{color:var(--muted);margin:12px auto 26px;max-width:34em}
+  .cta .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+  footer{border-top:1px solid var(--line);padding:46px 0 56px;margin-top:40px}
+  .foot-grid{display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap;align-items:center}
+  .foot-grid p{color:var(--muted-2);font-size:13px}
+  .foot-links{display:flex;gap:24px;flex-wrap:wrap}
+  .foot-links a{color:var(--muted);font-size:14px}.foot-links a:hover{color:var(--cyan)}
+
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html"><img src="images/PowerAim-icon-256.png" alt="" /><span>Power<b class="accent-text">Aim</b></span></a>
+    <nav class="nav-links">
+      <a href="index.html#features">Overview</a>
+      <a href="index.html#download">Download</a>
+      <a href="index.html#changelog">Changelog</a>
+      <a href="documentation/">Docs</a>
+    </nav>
+    <a class="btn btn-ghost" href="index.html#download">Download</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap phead">
+    <div class="crumb"><a href="index.html">Home</a> · Features</div>
+    <h1 class="ptitle">Everything <span class="accent-text">PowerAim</span> does.</h1>
+    <p class="psub">A walk through the app: aiming, triggers, anti-recoil, OCR, gamepad support, AutoPlay with a local LLM and the overlays. Each section links to its full guide.</p>
+  </div>
+
+  <div class="wrap">
+
+    <!-- Keybinds spotlight: the control layer that ties everything together -->
+    <section class="reveal" style="margin:6px 0 8px;padding:30px 32px;border-radius:18px;border:1px solid var(--line-strong);background:linear-gradient(135deg,rgba(142,90,224,.16),rgba(96,205,255,.07))">
+      <div class="fr-kicker mono" style="margin-bottom:12px">// Keybinds</div>
+      <h2 style="font-family:var(--display);font-weight:700;font-size:clamp(24px,3vw,33px);letter-spacing:-.02em;line-height:1.12">Almost everything in PowerAim can go on a key.</h2>
+      <p style="color:var(--muted);font-size:16px;margin-top:14px;max-width:62em">Any binding can be a <b style="color:var(--ink)">combination of keyboard, mouse and gamepad buttons</b>, for example <span style="font-family:var(--mono);background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:2px 7px;font-size:12.5px;color:var(--ink);white-space:nowrap">Ctrl + Q + Gamepad LT</span>. You can bind a toggle, an aim, trigger or mapping profile, a custom tool or a whole config. Put these together and one key sets up everything you use in a particular game.</p>
+      <ul class="fr-list" style="margin-top:16px">
+        <li><b>Combinations on any device</b>: hold the keys and let go to record them. The bind only fires while every part is held.</li>
+        <li><b>Toggle anything</b>: every toggle, profile and tool has its own hotkey chip. Click it and press the key or combination you want.</li>
+        <li><b>Workflows</b>: one key combination can load a config, and that config brings its own tools, triggers and profiles with it.</li>
+      </ul>
+      <a class="fr-link" href="configuration/keybinds-hotkeys/" style="margin-top:18px">Read the keybind guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </section>
+
+    <!-- 01 Smart aim -->
+    <section class="frow reveal">
+      <div class="fr-body">
+        <div class="fr-kicker mono">// 01 · Aiming</div>
+        <h2>Aim &amp; tracking</h2>
+        <p>A YOLOv8 model finds targets in every frame, and your aim profile decides how the mouse moves toward them. Movement is calibrated to your real sensitivity, so a profile feels the same in every game.</p>
+        <ul class="fr-list">
+          <li><b>Several profiles at once</b>: all aim settings live on a profile. More than one can be active, each with its own aim key and an optional OCR condition.</li>
+          <li><b>Calibrated movement</b>: by default it picks the nearest target and moves in proportion to the distance. The step size comes from the measured screen pixels per mouse count, so it doesn't depend on the game.</li>
+          <li><b>Choice of smoothing</b>: None, EMA, or an adaptive 1€ filter that stays calm on slow targets and still reacts quickly on flicks.</li>
+          <li><b>Optional tracking &amp; prediction</b>: per profile you can turn on SORT-style tracking, frame <b>coasting</b> (keeps following a target for a few frames when a detection drops out), switch hysteresis and lead/prediction.</li>
+          <li><b>Aim region &amp; random point</b>: draw the part of the target to aim at, for example the head. It can also pick a random point inside that area.</li>
+        </ul>
+        <a class="fr-link" href="features/aim-assist/">Open the aim guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="fr-media"><img src="images/aim-tools-page.png" alt="PowerAim aim tools page" loading="lazy" /></div>
+    </section>
+
+    <!-- 02 Triggers -->
+    <section class="frow rev reveal">
+      <div class="fr-body">
+        <div class="fr-kicker mono">// 02 · Trigger bot</div>
+        <h2>Conditional triggers</h2>
+        <p>A trigger clicks, or presses any key sequence you set, as soon as a target is under the crosshair. You decide under which conditions it may fire.</p>
+        <ul class="fr-list">
+          <li><b>Head-area check</b>: it only fires when the crosshair is inside an area you draw on the detected body.</li>
+          <li><b>OCR conditions</b>: combine values read from the HUD with AND/OR, for example <i>(ammo &gt; 5 OR mag = full) AND weapon contains "AK"</i>.</li>
+          <li><b>Multiple triggers</b>, each with its own keys, key sequences, delays, cooldowns and the programs it applies to.</li>
+        </ul>
+        <a class="fr-link" href="features/triggers/">Open the trigger guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="fr-media"><img src="images/trigger-editor.png" alt="Trigger editor" loading="lazy" /></div>
+    </section>
+
+    <!-- 03 Anti-recoil -->
+    <section class="frow reveal">
+      <div class="fr-body">
+        <div class="fr-kicker mono">// 03 · Recoil</div>
+        <h2>Anti-recoil profiles</h2>
+        <p>Anti-recoil pulls your aim back down while you spray. A profile turns on with a hotkey, or switches automatically based on the weapon you're holding.</p>
+        <ul class="fr-list">
+          <li><b>Recorded patterns</b>: record a weapon's actual recoil and play it back. Patterns can loop for long sprays.</li>
+          <li><b>Image-based compensation</b>: compares frames (phase correlation) to see how far the view kicked, and pulls it back down.</li>
+          <li><b>Activation per profile</b>: bind a key, or let OCR read the weapon name and switch the profile for you.</li>
+        </ul>
+        <a class="fr-link" href="features/anti-recoil/">Open the anti-recoil guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="fr-media"><img src="images/recoil-patterns-dialog.png" alt="Recoil patterns dialog" loading="lazy" /></div>
+    </section>
+
+    <!-- 04 OCR -->
+    <section class="frow rev reveal">
+      <div class="fr-body">
+        <div class="fr-kicker mono">// 04 · Vision</div>
+        <h2>OCR HUD reader</h2>
+        <p>PowerAim can read numbers and text from your HUD, such as ammo, health or the weapon name, and other features can react to them.</p>
+        <ul class="fr-list">
+          <li><b>Region types</b>: mark an area as Number, Health or Text. Color-aware preprocessing helps with stylized or colored HUD fonts.</li>
+          <li><b>Used across the app</b>: block a trigger, pause aim while the knife is out or you aren't scoped in, or switch aim and recoil profiles automatically.</li>
+          <li><b>Condition trees</b> built with the same AND/OR editor as the triggers.</li>
+        </ul>
+        <a class="fr-link" href="features/ocr/">Open the OCR guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="fr-media"><img src="images/ocr-regions-dialog.png" alt="OCR regions dialog" loading="lazy" /></div>
+    </section>
+
+    <!-- 05 Gamepad + mapping -->
+    <section class="frow reveal">
+      <div class="fr-body">
+        <div class="fr-kicker mono">// 05 · Controllers</div>
+        <h2>Gamepad aim &amp; mapping</h2>
+        <p>Controller support works both ways. You can play controller games with a mouse, or keyboard-only games with a controller.</p>
+        <ul class="fr-list">
+          <li><b>Aim through a virtual stick</b>: PowerAim can send its aim to a virtual Xbox controller created with ViGEm.</li>
+          <li><b>Mapping in both directions</b>: map a controller to keyboard and mouse or the other way round, with hotkeys per profile, presets and live diagrams of the controller and keyboard.</li>
+          <li><b>Controller overview</b>: all physical controllers and the virtual one in one list, with slot, sync source and a hide option. One click makes games use the virtual pad.</li>
+          <li><b>Gamepad tester</b>: a live view of the buttons and sticks of any controller, so you can tell what PowerAim sends apart from your own input.</li>
+        </ul>
+        <a class="fr-link" href="features/controller-mapping/">Open the mapping guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="fr-media"><img src="images/mapping-editor.png" alt="Controller mapping editor" loading="lazy" /></div>
+    </section>
+
+    <!-- 06 AutoPlay -->
+    <section class="frow rev reveal">
+      <div class="fr-body">
+        <div class="fr-kicker mono">// 06 · Automation</div>
+        <h2>AutoPlay with a local LLM</h2>
+        <p>An experimental feature. It sends the current game state to a language model running on your PC and lets the model decide what to do.</p>
+        <ul class="fr-list">
+          <li><b>Game state</b>: detections and OCR readings are summarized and passed to a local Ollama model.</li>
+          <li><b>Profiles &amp; actions</b>: you define which actions it may take, with cooldowns and an action history.</li>
+          <li><b>Learning mode</b>: records what worked and feeds it back to the model. All of it runs on your machine.</li>
+        </ul>
+        <a class="fr-link" href="features/autoplay/">Open the AutoPlay guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="fr-media"><img src="images/autoplay-page.png" alt="AutoPlay page" loading="lazy" /></div>
+    </section>
+
+    <!-- 07 Overlays -->
+    <section class="frow reveal">
+      <div class="fr-body">
+        <div class="fr-kicker mono">// 07 · Overlays</div>
+        <h2>Crosshair, FOV &amp; ESP overlays</h2>
+        <p>Optional layers drawn over the game. They show what the model detects and help you set the field of view.</p>
+        <ul class="fr-list">
+          <li><b>Crosshair &amp; FOV</b>: a crosshair you can configure and a FOV circle. The circle also sets how much of the screen gets scanned.</li>
+          <li><b>ESP / detected players</b>: draws detection boxes, confidence values and the trigger head area. Several drawing backends are available.</li>
+          <li><b>Debug overlay</b>: shows the mouse and stick movements PowerAim generates as they happen.</li>
+        </ul>
+        <a class="fr-link" href="features/crosshair-overlay/">Open the overlay guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="fr-media"><img src="images/crosshair-overlay.png" alt="Crosshair overlay" loading="lazy" /></div>
+    </section>
+
+    <!-- 08 Dynamic tools -->
+    <section class="frow rev reveal">
+      <div class="fr-body">
+        <div class="fr-kicker mono">// 08 · Tools</div>
+        <h2>Dynamic tools</h2>
+        <p>The Tools page is a list of cards you can expand. It holds the built-in Magnifier and HWID spoofer and any tool you build yourself. Each tool has a start key and a start button.</p>
+        <ul class="fr-list">
+          <li><b>Action sequences</b>: chain steps like move mouse, click, send keys, run a program and wait. They run once each time you start the tool.</li>
+          <li><b>Options as variables</b>: define options with a type and use them in any action field as <code>{name}</code>. You can change them on the card before running.</li>
+          <li><b>Send keys like triggers</b>: the same multi-key control the triggers use, with sequence recording and Sequential or Simultaneous mode.</li>
+          <li><b>Hotkey per tool</b>: start a tool by key or button. Pressing it again cancels the run, releases anything it was holding and starts over.</li>
+        </ul>
+        <a class="fr-link" href="features/dynamic-tools/">Open the tools guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="fr-media"><img src="images/tools-page.png" alt="PowerAim Tools page" loading="lazy" /></div>
+    </section>
+
+    <!-- 09 Remote control -->
+    <section class="frow reveal">
+      <div class="fr-body">
+        <div class="fr-kicker mono">// 09 · Remote control</div>
+        <h2>Remote control</h2>
+        <p>Put PowerAim on a control surface such as a Loupedeck or a Stream Deck. The Remote control page switches a local interface on, shows what is connected and lists everything a device may change.</p>
+        <ul class="fr-list">
+          <li><b>Buttons with state</b>: one per toggle, aim profile and trigger. A button is green while its feature is on. Configs load with one press.</li>
+          <li><b>Dials for sliders</b>: every slider can go on a dial and moves by its own step. The display shows the value.</li>
+          <li><b>Plugins included</b>: for Loupedeck and, new, for Stream Deck. Install them from the page. They find the app by themselves and reconnect when you restart it.</li>
+          <li><b>Local and locked</b>: off by default, reachable from your own PC only, every request needs a token, and you can hide single items from all devices.</li>
+        </ul>
+        <a class="fr-link" href="features/remote-control/">Open the remote control guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="fr-media"><img src="images/remote-control.png" alt="PowerAim Remote control page" loading="lazy" /></div>
+    </section>
+
+  </div>
+
+  <!-- also includes -->
+  <div class="wrap more">
+    <h2>Everything else</h2>
+    <p class="sub">The smaller features, grouped by area.</p>
+
+    <div class="mgroup mono">// Targeting &amp; detection</div>
+    <div class="mgrid">
+      <div class="mcard reveal"><h3>Aim profiles</h3><p>Save complete aim setups and switch between them by hotkey, or automatically when OCR recognizes a weapon.</p><a href="features/aim-assist/">features/aim-assist →</a></div>
+      <div class="mcard reveal"><h3>Aim region picker</h3><p>Draw the part of a target you want to aim at. It's the same editor the triggers use.</p><a href="features/aim-assist/">features/aim-assist →</a></div>
+      <div class="mcard reveal"><h3>Random aim point</h3><p>Aims at a random point inside that region for each engagement, so it doesn't always land on the same spot.</p><a href="features/aim-assist/">features/aim-assist →</a></div>
+      <div class="mcard reveal"><h3>Aim-disengage rules</h3><p>Pauses aim while an OCR condition is true, for example knife out, not scoped in or low ammo.</p><a href="features/ocr/">features/ocr →</a></div>
+      <div class="mcard reveal"><h3>Target classes</h3><p>If a model detects more than one class, choose which classes count as targets.</p><a href="features/triggers/">features/triggers →</a></div>
+      <div class="mcard reveal"><h3>Detection masks</h3><p>Black out parts of the HUD, like the minimap or kill feed, so the model doesn't pick up false targets there.</p><a href="features/detection-masks/">features/detection-masks →</a></div>
+      <div class="mcard reveal"><h3>Detection area</h3><p>Pick the target closest to the crosshair or closest to the mouse, and set a minimum confidence.</p><a href="configuration/settings-overview/">configuration →</a></div>
+      <div class="mcard reveal"><h3>Prediction methods</h3><p>Optional motion prediction (Kalman, Shalloe or WiseTheFox) to lead moving targets.</p><a href="features/aim-assist/">features/aim-assist →</a></div>
+      <div class="mcard reveal"><h3>Aim presets</h3><p>Start from a built-in preset (smooth tracking, snappy flick, high-DPI precise, humanized or legacy) and adjust from there.</p><a href="features/aim-assist/">features/aim-assist →</a></div>
+      <div class="mcard reveal"><h3>Tunable tracking</h3><p>All tracker settings are adjustable: association IoU, alpha/beta gains, switch margin, target max age and an on-target deadzone.</p><a href="features/aim-assist/">features/aim-assist →</a></div>
+      <div class="mcard reveal"><h3>Adaptive lead-time</h3><p>Leads the shot based on target speed. An optional Kalman lead grows the faster the target moves.</p><a href="features/aim-assist/">features/aim-assist →</a></div>
+      <div class="mcard reveal"><h3>Multiple active profiles</h3><p>Several aim profiles can be active at the same time. Each one engages while its own aim key is held, with an optional OCR condition.</p><a href="features/aim-assist/">features/aim-assist →</a></div>
+      <div class="mcard reveal"><h3>Smoothing modes</h3><p>Per profile: None, EMA, or an adaptive 1€ filter where you can set min-cutoff and beta.</p><a href="features/aim-assist/">features/aim-assist →</a></div>
+      <div class="mcard reveal"><h3>Calibrated sensitivity</h3><p>The calibration wizard measures how far one mouse count moves on screen, so a profile feels the same in every game.</p><a href="features/calibration-wizard/">features/calibration-wizard →</a></div>
+    </div>
+
+    <div class="mgroup mono">// Triggers &amp; anti-recoil</div>
+    <div class="mgrid">
+      <div class="mcard reveal"><h3>Charge-up triggers</h3><p>In hold-to-charge mode the trigger presses and holds, then releases once the target lines up. Meant for bows and charged shots.</p><a href="features/triggers/">features/triggers →</a></div>
+      <div class="mcard reveal"><h3>AND/OR trigger keys</h3><p>Combine several trigger keys and block keys, with AND or OR per set.</p><a href="features/triggers/">features/triggers →</a></div>
+      <div class="mcard reveal"><h3>Two-stage intersection</h3><p>Separate checks for starting and firing. A rough line-up starts the trigger, and it only fires once the head is centered.</p><a href="features/triggers/">features/triggers →</a></div>
+      <div class="mcard reveal"><h3>Fire-except conditions</h3><p>A second condition tree that stops firing <i>whenever</i> the HUD shows something like reloading, downed or an open menu.</p><a href="features/triggers/">features/triggers →</a></div>
+      <div class="mcard reveal"><h3>Disable-recoil hotkey</h3><p>A separate key turns anti-recoil off mid-fight without opening the app.</p><a href="features/anti-recoil/">features/anti-recoil →</a></div>
+    </div>
+
+    <div class="mgroup mono">// Vision &amp; OCR</div>
+    <div class="mgrid">
+      <div class="mcard reveal"><h3>OCR recognition tuning</h3><p>Optional extra steps for hard-to-read HUDs: color-channel grayscale, fixing letters misread as digits, strict parsing, Otsu threshold, a DPI hint and keeping the last valid value.</p><a href="features/ocr/">features/ocr →</a></div>
+      <div class="mcard reveal"><h3>Per-region OCR setup</h3><p>Set each region to text, number or health, adjust the black-and-white threshold or invert it, and select the area directly on screen.</p><a href="features/ocr/">features/ocr →</a></div>
+      <div class="mcard reveal"><h3>Bundled OCR engine</h3><p>Tesseract is included. It downloads its language data automatically and has a test button.</p><a href="features/ocr/">features/ocr →</a></div>
+    </div>
+
+    <div class="mgroup mono">// Overlays &amp; FOV</div>
+    <div class="mgrid">
+      <div class="mcard reveal"><h3>FOV &amp; dynamic FOV</h3><p>A field-of-view circle that also sets the size of the scanned area, plus a dynamic FOV on a hold key and a custom color.</p><a href="features/fov-overlay/">features/fov-overlay →</a></div>
+      <div class="mcard reveal"><h3>Crosshair overlay</h3><p>A crosshair drawn on screen that you can configure, separate from the game's own.</p><a href="features/crosshair-overlay/">features/crosshair-overlay →</a></div>
+      <div class="mcard reveal"><h3>ESP / detected players</h3><p>Draws detection boxes, confidence and the trigger head area using one of several drawing backends.</p><a href="features/crosshair-overlay/">features/crosshair-overlay →</a></div>
+      <div class="mcard reveal"><h3>Debug overlay</h3><p>Shows the mouse and stick movements PowerAim generates, live.</p><a href="features/debug-overlay/">features/debug-overlay →</a></div>
+      <div class="mcard reveal"><h3>Magnifier</h3><p>A zoom window you toggle with a hotkey, with keys to zoom in and out.</p><a href="getting-started/">tools →</a></div>
+      <div class="mcard reveal"><h3>Crosshair styles</h3><p>Six crosshair shapes with size, thickness, gap and outline settings. The crosshair can also flash a color when a target appears.</p><a href="features/crosshair-overlay/">features/crosshair-overlay →</a></div>
+      <div class="mcard reveal"><h3>ESP detail</h3><p>Turn confidence labels and tracer lines on or off, change box sizes and pick the color for detected players.</p><a href="features/crosshair-overlay/">features/crosshair-overlay →</a></div>
+      <div class="mcard reveal"><h3>Overlay backends</h3><p>Choose how overlays are drawn: WPF, DrawingContext, desktop DC or a separate overlay window. Use whichever works best with your game.</p><a href="features/crosshair-overlay/">features/crosshair-overlay →</a></div>
+    </div>
+
+    <div class="mgroup mono">// Input &amp; devices</div>
+    <div class="mgrid">
+      <div class="mcard reveal"><h3>Mouse input methods</h3><p>Several ways to send mouse input, plus driver-based options for Razer, Logitech G HUB and ddxoft.</p><a href="features/mouse-input-methods/">features/mouse-input-methods →</a></div>
+      <div class="mcard reveal"><h3>Movement paths</h3><p>Cursor paths for more natural-looking movement: Lerp, Exponential, Bézier, Adaptive and Perlin noise.</p><a href="features/mouse-input-methods/">features/mouse-input-methods →</a></div>
+      <div class="mcard reveal"><h3>Mouse jitter</h3><p>Adds optional random jitter to the generated mouse movement so it looks less mechanical.</p><a href="features/mouse-input-methods/">features/mouse-input-methods →</a></div>
+      <div class="mcard reveal"><h3>Gamepad aim output</h3><p>Sends aim to a virtual Xbox controller through ViGEm, for games you play with a controller.</p><a href="features/gamepad-aim/">features/gamepad-aim →</a></div>
+      <div class="mcard reveal"><h3>Hidden controllers</h3><p>Hides your physical controller from the game with HidHide while PowerAim controls the virtual one.</p><a href="features/hidden-controllers/">features/hidden-controllers →</a></div>
+      <div class="mcard reveal"><h3>Recoil pattern recorder</h3><p>Records a weapon's real recoil as a pattern you can reuse for anti-recoil.</p><a href="features/recoil-patterns/">features/recoil-patterns →</a></div>
+      <div class="mcard reveal"><h3>Humanized fire delay</h3><p>Adds random variation to auto-fire click timing so shots don't come at perfectly even intervals.</p><a href="features/triggers/">features/triggers →</a></div>
+      <div class="mcard reveal"><h3>Driver auto-install</h3><p>Installs the helpers it can use with one click: Razer, Logitech G HUB and ddxoft mouse drivers, plus vJoy and HidHide.</p><a href="features/mouse-input-methods/">features/mouse-input-methods →</a></div>
+    </div>
+
+    <div class="mgroup mono">// Controllers &amp; mapping</div>
+    <div class="mgrid">
+      <div class="mcard reveal"><h3>Gamepad backends</h3><p>Uses ViGEm (Xbox) by default. vJoy, XInput and an internal mode are also available.</p><a href="features/gamepad-aim/">features/gamepad-aim →</a></div>
+      <div class="mcard reveal"><h3>Activators &amp; layers</h3><p>Each mapping can trigger on press, long press, double tap, toggle or pulse. An optional modifier button gives you a second layer, like Shift on a keyboard.</p><a href="features/controller-mapping/">features/controller-mapping →</a></div>
+      <div class="mcard reveal"><h3>Stick-feel tuning</h3><p>Per profile: deadzone, anti-deadzone, response curve, stick-to-mouse exponent, Y-invert and two separate sensitivities.</p><a href="features/controller-mapping/">features/controller-mapping →</a></div>
+      <div class="mcard reveal"><h3>Mapping presets</h3><p>Ready-made layouts: FPS in either direction, driving, and a mode that uses the controller as a mouse for accessibility.</p><a href="features/controller-mapping/">features/controller-mapping →</a></div>
+      <div class="mcard reveal"><h3>Gamepad diagnostics</h3><p>A live panel shows the XInput slot map and sender status, can send a test trigger pulse and opens the full tester.</p><a href="features/gamepad-aim/">features/gamepad-aim →</a></div>
+      <div class="mcard reveal"><h3>Trigger thresholds</h3><p>Set how far the analog triggers must travel before LT/RT count as pressed.</p><a href="features/controller-mapping/">features/controller-mapping →</a></div>
+      <div class="mcard reveal"><h3>Controller overview</h3><p>All physical controllers and the virtual one in one list, with slot, sync source and a hide option. One click makes games use the virtual pad.</p><a href="features/controller-overview/">features/controller-overview →</a></div>
+      <div class="mcard reveal"><h3>Gamepad tester source</h3><p>Point the live tester at any controller to compare what PowerAim sends on the virtual pad with your own input on the physical one.</p><a href="features/gamepad-aim/">features/gamepad-aim →</a></div>
+    </div>
+
+    <div class="mgroup mono">// Tools &amp; power-user</div>
+    <div class="mgrid">
+      <div class="mcard reveal"><h3>Custom tools</h3><p>Build tools from steps like move, click, send key, run program and wait, with option variables. Each tool gets a start key.</p><a href="features/dynamic-tools/">features/dynamic-tools →</a></div>
+      <div class="mcard reveal"><h3>Combo keybinds</h3><p>Bind key combinations across keyboard, mouse and gamepad, such as Ctrl+Shift+X, Ctrl+Left-Click or X+B. The combination is recorded when you let go.</p><a href="configuration/keybinds-hotkeys/">configuration/keybinds-hotkeys →</a></div>
+      <div class="mcard reveal"><h3>Quick Config</h3><p>A small floating tab that shows the active config. You can switch configs there or with a hotkey per config, without opening the main window.</p><a href="configuration/quick-config/">configuration/quick-config →</a></div>
+      <div class="mcard reveal"><h3>Magnifier &amp; HWID</h3><p>The two built-in tools sit in the same list as your own, each with a start key, a button and its own panel.</p><a href="features/dynamic-tools/">features/dynamic-tools →</a></div>
+    </div>
+
+    <div class="mgroup mono">// Capture, models &amp; performance</div>
+    <div class="mgrid">
+      <div class="mcard reveal"><h3>Capture backends</h3><p>Fast DXGI Desktop Duplication that falls back to GDI automatically, plus capture of a single process.</p><a href="configuration/settings-overview/">configuration →</a></div>
+      <div class="mcard reveal"><h3>Monitor &amp; source select</h3><p>Choose which monitor or window to capture, with a live preview.</p><a href="configuration/settings-overview/">configuration →</a></div>
+      <div class="mcard reveal"><h3>Downloadable models</h3><p>Browse community ONNX models and download them from inside the app.</p><a href="getting-started/">getting-started →</a></div>
+      <div class="mcard reveal"><h3>Dynamic model sizes</h3><p>Run dynamic-axis models at sizes from 160 to 640 and up. Smaller is faster, larger is more accurate.</p><a href="getting-started/">getting-started →</a></div>
+      <div class="mcard reveal"><h3>DirectML &amp; CUDA</h3><p>DirectML runs on any GPU. CUDA is the fastest option on NVIDIA cards.</p><a href="getting-started/system-requirements/">requirements →</a></div>
+      <div class="mcard reveal"><h3>GPU device selection</h3><p>Run detection on a GPU of your choice, for example one the game isn't using.</p><a href="configuration/settings-overview/">configuration →</a></div>
+      <div class="mcard reveal"><h3>Benchmark &amp; FPS cap</h3><p>A built-in benchmark, and an FPS cap for detection so it doesn't take more GPU time than you want.</p><a href="features/session-stats/">features/session-stats →</a></div>
+      <div class="mcard reveal"><h3>Replay buffer</h3><p>Keeps the last few seconds in memory so you can save a moment to disk after it happened.</p><a href="features/replay-buffer/">features/replay-buffer →</a></div>
+      <div class="mcard reveal"><h3>Session stats</h3><p>Live FPS, inference time and detection counters while you play.</p><a href="features/session-stats/">features/session-stats →</a></div>
+      <div class="mcard reveal"><h3>Training-data capture</h3><p>Saves frames and YOLO labels while you play, as a starting point for your own dataset.</p><a href="models/training-your-own/">models/training-your-own →</a></div>
+      <div class="mcard reveal"><h3>Model input override</h3><p>Set your own input resolution for dynamic-shape models. Lower is faster, higher is more accurate.</p><a href="getting-started/system-requirements/">requirements →</a></div>
+      <div class="mcard reveal"><h3>In-app build switch</h3><p>Switch between the DirectML and CUDA builds from inside the app. It downloads the other build and swaps it in for you.</p><a href="getting-started/system-requirements/">requirements →</a></div>
+    </div>
+
+    <div class="mgroup mono">// Profiles, config &amp; quality-of-life</div>
+    <div class="mgrid">
+      <div class="mcard reveal"><h3>Per-game auto profiles</h3><p>Switches aim, recoil and mapping profiles automatically based on which program is in focus.</p><a href="configuration/per-game-profiles/">configuration/per-game-profiles →</a></div>
+      <div class="mcard reveal"><h3>Auto-pause</h3><p>Pauses everything when the game loses focus and resumes when you switch back.</p><a href="configuration/settings-overview/">configuration →</a></div>
+      <div class="mcard reveal"><h3>Configs</h3><p>Save, load and download configs. Switch your whole setup to another game's in one click.</p><a href="configuration/config-file/">configuration/config-file →</a></div>
+      <div class="mcard reveal"><h3>Keybinds &amp; hotkeys</h3><p>Global hotkeys for every toggle, profile and tool. All of them can be rebound.</p><a href="configuration/keybinds-hotkeys/">configuration/keybinds-hotkeys →</a></div>
+      <div class="mcard reveal"><h3>Hide UI from capture</h3><p>The PowerAim window doesn't show up in screenshots or recordings.</p><a href="configuration/settings-overview/">configuration →</a></div>
+      <div class="mcard reveal"><h3>Theme &amp; accent color</h3><p>Light or dark theme with your own accent color, and a second accent color while PowerAim is globally active.</p><a href="configuration/settings-overview/">configuration →</a></div>
+      <div class="mcard reveal"><h3>Setup wizard</h3><p>Walks you through models, capture and keybinds the first time you start the app.</p><a href="getting-started/">getting-started →</a></div>
+      <div class="mcard reveal"><h3>HWID spoofer</h3><p>A built-in tool to change hardware IDs from inside the app.</p><a href="getting-started/">tools →</a></div>
+      <div class="mcard reveal"><h3>9 languages</h3><p>Translated into English, German, Spanish, French, Italian, Russian, Turkish, Ukrainian and Chinese.</p><a href="advanced/localization/">advanced/localization →</a></div>
+      <div class="mcard reveal"><h3>100% local &amp; free</h3><p>It doesn't collect telemetry and has no license keys or paid tiers. The source is available, and it's free for non-commercial use.</p><a href="https://github.com/fgilde/AI-Ming/blob/main/LicenseInfo.md" target="_blank" rel="noopener">license &amp; credits →</a></div>
+      <div class="mcard reveal"><h3>Custom layout</h3><p>Drag the settings cards into any order and hide the ones you don't need. A small pill brings hidden cards back.</p><a href="configuration/settings-overview/">configuration →</a></div>
+      <div class="mcard reveal"><h3>Instant search</h3><p>Ctrl+F searches all settings and sections, then scrolls to the matching control and highlights it.</p><a href="configuration/settings-overview/">configuration →</a></div>
+      <div class="mcard reveal"><h3>Hotkey safeguards</h3><p>You can make hotkeys work only while Global Active is on, and get an on-screen notice whenever a key changes a toggle.</p><a href="configuration/keybinds-hotkeys/">configuration/keybinds-hotkeys →</a></div>
+    </div>
+
+    <div class="mgroup mono">// Launcher &amp; distribution</div>
+    <div class="mgrid">
+      <div class="mcard reveal"><h3>Smart launcher</h3><p>The launcher starts the app under a random executable name each time.</p><a href="getting-started/installation/">getting-started/installation →</a></div>
+      <div class="mcard reveal"><h3>Installer mode</h3><p>If no build is installed yet, the launcher works as an installer: choose a version, opt into the CUDA build and pick a folder.</p><a href="getting-started/installation/">getting-started/installation →</a></div>
+      <div class="mcard reveal"><h3>Built-in updater</h3><p>Checks for new releases and updates in place. Your configs are kept.</p><a href="getting-started/installation/">getting-started/installation →</a></div>
+      <div class="mcard reveal"><h3>Releases &amp; download stats</h3><p>The About page lists every GitHub release with download counts for each file.</p><a href="getting-started/">getting-started →</a></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="cta reveal">
+      <h2>Try PowerAim</h2>
+      <p>Download the installer or the portable build and follow the quick-start guide. It's free and everything runs on your own PC.</p>
+      <div class="row">
+        <a class="btn btn-primary" href="index.html#download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg> Download PowerAim
+        </a>
+        <a class="btn btn-ghost" href="getting-started/">Quick-start guide</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot-grid">
+    <p>© <span id="year"></span> Florian Gilde · Source-available under PolyForm Noncommercial. Commercial use is not allowed. Use responsibly and only where permitted.</p>
+    <div class="foot-links">
+      <a href="index.html">Home</a>
+      <a href="documentation/">Docs</a>
+      <a href="https://github.com/fgilde/AI-Ming" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById("year").textContent = new Date().getFullYear();
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, {threshold:.12});
+  document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
+</script>
+</body>
+</html>
